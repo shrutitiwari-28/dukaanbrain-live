@@ -1,0 +1,12 @@
+import { useEffect, useState } from 'react';
+import { api } from '../api';
+import { rupee } from '../config/businessConfig';
+export default function KhataPage({refreshKey,onRepay}){
+ const [rows,setRows]=useState([]);const [amounts,setAmounts]=useState({});const [query,setQuery]=useState('');
+ useEffect(()=>{api.getKhata().then(setRows).catch(()=>{});},[refreshKey]);
+ const outstanding=rows.reduce((s,c)=>s+Math.max(0,Number(c.balance)||0),0);const owing=rows.filter(c=>Number(c.balance)>0).length;
+ const visible=rows.filter(c=>c.name.toLowerCase().includes(query.toLowerCase())||(c.phone||'').includes(query));
+ return <><div className="section-title"><div><div className="eyebrow">Customer accounts</div><h1>Khata</h1><p>Track customer credit and record repayments.</p></div></div>
+ <div className="mini-stats"><div className="mini-stat"><span>Total outstanding</span><strong className="neg">{rupee(outstanding)}</strong></div><div className="mini-stat"><span>Customers with dues</span><strong>{owing}</strong></div><div className="mini-stat"><span>Customer records</span><strong>{rows.length}</strong></div></div>
+ <section className="panel"><div className="panel-head"><h2 style={{margin:0}}>Customer ledger</h2><span className="pill ok">{visible.length} customers</span></div><div className="toolbar"><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search name or phone…" aria-label="Search customers"/></div><table><thead><tr><th>Customer</th><th>Phone</th><th className="num">Outstanding</th><th>Record repayment</th></tr></thead><tbody>{visible.map(c=><tr key={c.id}><td><strong>{c.name}</strong></td><td>{c.phone||'—'}</td><td className={c.balance>0?'num neg':'num'}>{rupee(c.balance)}</td><td>{c.balance>0?<span className="inline"><input type="number" min="0.01" max={c.balance} step="0.01" placeholder="₹ amount" aria-label={`Amount received from ${c.name}`} value={amounts[c.id]||''} onChange={e=>setAmounts({...amounts,[c.id]:e.target.value})}/><button className="ghost" disabled={!amounts[c.id]||Number(amounts[c.id])<=0||Number(amounts[c.id])>c.balance} onClick={()=>{onRepay(c,Number(amounts[c.id]));setAmounts({...amounts,[c.id]:''})}}>Review</button></span>:<span className="pill ok">Settled</span>}</td></tr>)}</tbody></table>{!visible.length&&<p className="empty">No customers match your search.</p>}<p className="hint" style={{color:'var(--muted)',marginTop:12}}>Repayments are reviewed before they are saved.</p></section></>;
+}
